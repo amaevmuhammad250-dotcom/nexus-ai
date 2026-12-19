@@ -62,7 +62,9 @@ function isValidMessages(messages) {
 }
 
 const server = http.createServer(async (req, res) => {
-  if (req.method === "GET" && req.url === "/api/health") {
+  const pathname = new URL(req.url, "http://localhost").pathname.replace(/\/+$/, "") || "/";
+
+  if (req.method === "GET" && pathname === "/api/health") {
     return sendJson(res, 200, {
       status: "online",
       app: "NEXUS AI",
@@ -70,7 +72,7 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  if (req.method !== "POST" || req.url !== "/api/chat") {
+  if (req.method !== "POST" || pathname !== "/api/chat") {
     return sendJson(res, 404, { error: "Маршрут не найден." });
   }
 
