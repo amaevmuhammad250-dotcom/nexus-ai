@@ -102,7 +102,25 @@ document.getElementById('clearChat').addEventListener('click',()=>{
  hint.textContent='История чата очищена.';
 });
 const temperature=document.getElementById('temperature'),temperatureValue=document.getElementById('temperatureValue'),systemPrompt=document.getElementById('systemPrompt'),contextLimit=document.getElementById('contextLimit');
-temperature.addEventListener('input',()=>{temperatureValue.textContent=Number(temperature.value).toFixed(1)});
+const SETTINGS_KEY='nexus_ai_settings_v1';
+function loadSettings(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
+  if(saved&&typeof saved==='object'){
+   if(Number.isFinite(saved.temperature)&&saved.temperature>=0&&saved.temperature<=2)temperature.value=String(saved.temperature);
+   if(typeof saved.systemPrompt==='string')systemPrompt.value=saved.systemPrompt.slice(0,4000);
+   if(['5','10','20','40','60'].includes(String(saved.contextLimit)))contextLimit.value=String(saved.contextLimit);
+  }
+ }catch{}
+ temperatureValue.textContent=Number(temperature.value).toFixed(1);
+}
+function saveSettings(){
+ try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({temperature:Number(temperature.value),systemPrompt:systemPrompt.value,contextLimit:contextLimit.value}))}catch{}
+}
+loadSettings();
+temperature.addEventListener('input',()=>{temperatureValue.textContent=Number(temperature.value).toFixed(1);saveSettings()});
+systemPrompt.addEventListener('input',saveSettings);
+contextLimit.addEventListener('change',saveSettings);
 form.addEventListener('submit',async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||!configured)return;if(!password.value){hint.textContent='Введи пароль доступа к NEXUS.';return}document.getElementById('welcome')?.remove();addMessage('user',text);messages.push({role:'user',content:text});saveChat();promptBox.value='';send.disabled=true;hint.textContent='Ожидаем ответ…';try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-nexus-password':password.value},body:JSON.stringify({provider:modelSelect.value,messages:[...(systemPrompt.value.trim()?[{role:'system',content:systemPrompt.value.trim()}]:[]),...messages.slice(-Number(contextLimit.value))],temperature:Number(temperature.value)})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Ошибка запроса');addMessage('assistant',data.reply);messages.push({role:'assistant',content:data.reply});saveChat();hint.textContent='Ответ получен · '+data.model}catch(err){addMessage('assistant','Ошибка: '+err.message);messages.push({role:'assistant',content:'Ошибка: '+err.message});saveChat();hint.textContent='Проверь настройки подключения.'}finally{send.disabled=!configured}});
 const videoFile=document.getElementById('videoFile'),videoUrl=document.getElementById('videoUrl'),transcribeBtn=document.getElementById('transcribeBtn'),transcribeStatus=document.getElementById('transcribeStatus'),transcriptText=document.getElementById('transcriptText'),searchInput=document.getElementById('transcriptSearch'),searchResults=document.getElementById('searchResults');
 videoFile.addEventListener('change',e=>{const f=e.target.files[0],box=document.getElementById('videoInfo');if(!f){box.classList.remove('show');transcribeBtn.disabled=true;return}box.textContent=f.name+' · '+(f.size/1024/1024).toFixed(1)+' МБ';box.classList.add('show');videoUrl.value='';if(!f.type.startsWith('audio/')){transcribeBtn.disabled=true;transcribeStatus.textContent='Нужен аудиофайл, а не видео. Извлечение аудиодорожки добавим отдельно.';return}transcribeBtn.disabled=!transcriptionConfigured;transcribeStatus.textContent=transcriptionConfigured?'Аудиофайл выбран. Можно запускать распознавание.':'Файл выбран, но серверный доступ к Whisper пока не настроен.'});
