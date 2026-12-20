@@ -4,85 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10131d">
-<title>NEXUS AI — Video Transcript</title>
+<title>NEXUS AI — Единый AI-чат</title>
 <style>
-:root{color-scheme:dark;--bg:#0d1018;--panel:#151a26;--panel2:#1b2231;--line:#293246;--text:#f2f5fc;--muted:#929db2;--accent:#8b7cff;--accent2:#55d6be}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 20% 0%,#242047 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial;min-height:100vh}
-button,input{font:inherit}
-.wrap{width:min(920px,100%);margin:auto;padding:22px 18px 48px}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:38px}
-.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.11em}
-.logo{width:37px;height:37px;border-radius:12px;background:linear-gradient(135deg,#9b8cff,#55d6be);display:grid;place-items:center;color:#111522;font-weight:900;font-size:19px}
-.tag{color:#b8b0ff;border:1px solid #49416f;background:#292342;padding:5px 10px;border-radius:999px;font-size:12px}
-h1{font-size:clamp(29px,6vw,43px);line-height:1.12;letter-spacing:-.04em;margin:0 0 12px}
-.sub{color:var(--muted);max-width:620px;margin:0 0 27px}
-.panel{background:linear-gradient(180deg,#171d2a,#131824);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 18px 55px #0003}
-.drop{border:1.5px dashed #505a76;border-radius:16px;padding:28px 16px;text-align:center;background:#111622;transition:.2s}
-.drop.active{border-color:var(--accent2);background:#15232a}
-.upload-icon{width:54px;height:54px;border-radius:17px;background:#282343;color:#b8b0ff;display:grid;place-items:center;margin:0 auto 13px;font-size:25px}
-.drop strong{display:block;font-size:17px;margin-bottom:5px}
-.muted{color:var(--muted);font-size:13px}
-.primary{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(100deg,#8b7cff,#6b91ff);color:white;font-weight:700;cursor:pointer;margin-top:17px}
-.primary:disabled{opacity:.45;cursor:not-allowed}
-.fileline{display:none;margin-top:16px;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;align-items:center;gap:10px;text-align:left}
-.fileline.show{display:flex}
-.fileinfo{min-width:0;flex:1}
-.filename{overflow-wrap:anywhere;font-weight:650}
-.remove{border:0;background:transparent;color:#aab3c5;font-size:20px;cursor:pointer;padding:4px 8px}
-.notice{display:flex;gap:10px;align-items:flex-start;color:#c4cbe0;font-size:13px;margin-top:17px}
-.notice span:first-child{color:#a99cff}
-.section-title{font-size:16px;font-weight:750;margin:24px 0 10px}
-.result{min-height:155px;border:1px solid var(--line);background:#101520;border-radius:14px;padding:17px;color:var(--muted)}
-.result-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-.status{font-size:12px;color:#c3baff;background:#292342;border-radius:999px;padding:5px 9px}
-.empty{text-align:center;padding:20px 8px}
-.empty .symbol{font-size:25px;margin-bottom:5px}
-.actions{display:flex;gap:9px;flex-wrap:wrap}
-.secondary{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 13px;cursor:pointer}
-.secondary:disabled{opacity:.4;cursor:not-allowed}
-footer{color:#68748b;font-size:12px;text-align:center;margin-top:27px}
-@media(min-width:650px){.panel{padding:25px}.drop{padding:38px 20px}}
+:root{color-scheme:dark;--bg:#0d1018;--panel:#151a26;--panel2:#1b2231;--line:#293246;--text:#f2f5fc;--muted:#929db2;--accent:#8b7cff;--teal:#55d6be}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#242047 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial;min-height:100vh}button,input,textarea,select{font:inherit}.app{width:min(980px,100%);margin:auto;min-height:100vh;padding:18px 15px 28px;display:flex;flex-direction:column}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 18px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.1em}.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#9b8cff,#55d6be);display:grid;place-items:center;color:#111522;font-size:20px;font-weight:950}.state{font-size:12px;color:#c4cbe0;border:1px solid var(--line);background:#151b29;padding:6px 10px;border-radius:999px}.state:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5b65c;margin-right:7px}.state.online:before{background:var(--teal)}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:20px}.tab{border:0;background:transparent;color:var(--muted);padding:10px 13px;border-bottom:2px solid transparent;cursor:pointer}.tab.active{color:white;border-color:var(--accent);font-weight:700}.view{display:none;flex:1}.view.active{display:flex;flex-direction:column}.intro{margin:8px 0 18px}.intro h1{font-size:clamp(27px,6vw,39px);line-height:1.13;letter-spacing:-.04em;margin:0 0 8px}.intro p{color:var(--muted);margin:0}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:12px;margin-bottom:12px}.toolbar label{font-size:12px;color:var(--muted)}select,.password{background:#101520;color:var(--text);border:1px solid #35405a;border-radius:10px;padding:9px 11px;min-width:0}.model-select{flex:1;min-width:180px}.chat{flex:1;min-height:300px;background:linear-gradient(180deg,#151b28,#111722);border:1px solid var(--line);border-radius:17px;padding:15px;display:flex;flex-direction:column;gap:13px}.welcome{margin:auto;text-align:center;max-width:440px;padding:30px 12px;color:var(--muted)}.orb{width:58px;height:58px;margin:0 auto 15px;border-radius:20px;background:linear-gradient(135deg,#8b7cff55,#55d6be55);display:grid;place-items:center;color:#c5bdff;font-size:27px}.welcome h2{color:var(--text);font-size:20px;margin:0 0 7px}.msg{max-width:88%;padding:11px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;background:#38315e;border:1px solid #51477e}.msg.assistant{align-self:flex-start;background:#20293a;border:1px solid #303d55}.compose{display:flex;gap:9px;margin-top:12px;align-items:flex-end}.compose textarea{flex:1;resize:vertical;min-height:48px;max-height:150px;background:#151b28;color:var(--text);border:1px solid var(--line);border-radius:13px;padding:12px;outline:none}.send,.primary{border:0;border-radius:12px;padding:12px 17px;background:linear-gradient(100deg,#8b7cff,#6b91ff);color:white;font-weight:750;cursor:pointer}.send:disabled{opacity:.45;cursor:not-allowed}.hint{font-size:12px;color:var(--muted);margin:10px 2px 0}.notice{margin-top:12px;border:1px solid #51452b;background:#282316;color:#e5d6a8;border-radius:12px;padding:11px 13px;font-size:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px}.drop{border:1.5px dashed #505a76;border-radius:14px;padding:28px 15px;text-align:center;background:#111622}.drop strong{display:block;margin-bottom:5px}.muted{color:var(--muted);font-size:13px}.fileline{display:none;margin-top:13px;padding:10px;background:var(--panel2);border-radius:10px;text-align:left}.fileline.show{display:block}.result{margin-top:16px;min-height:125px;background:#101520;border:1px solid var(--line);border-radius:12px;padding:15px;color:var(--muted)}.footer{text-align:center;color:#68748b;font-size:12px;padding-top:20px}@media(min-width:700px){.app{padding:24px}.chat{padding:20px}.panel{padding:23px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header><div class="brand"><div class="logo">N</div><span>NEXUS AI</span></div><span class="tag">VIDEO TRANSCRIPT</span></header>
-<main>
-<h1>Преврати видео<br>в текст.</h1>
-<p class="sub">Загрузи видео, чтобы получить расшифровку речи с временными отметками. Затем текст можно будет искать, копировать и анализировать с помощью AI.</p>
-<section class="panel" aria-label="Загрузка видео">
-<div class="drop" id="drop">
-<div class="upload-icon">↑</div>
-<strong>Перетащи видео сюда</strong>
-<div class="muted">или выбери файл на устройстве</div>
-<input id="file" type="file" accept="video/*" hidden>
-<button class="primary" id="choose" type="button">Выбрать видео</button>
-<div class="fileline" id="fileline"><div>🎬</div><div class="fileinfo"><div class="filename" id="filename"></div><div class="muted" id="filesize"></div></div><button class="remove" id="remove" type="button" aria-label="Убрать файл">×</button></div>
-</div>
-<div class="notice"><span>ⓘ</span><span>Сейчас готов интерфейс загрузки. Распознавание ещё не подключено — файл никуда не отправляется и остаётся на твоём устройстве.</span></div>
-<button class="primary" id="transcribe" type="button" disabled>Получить расшифровку</button>
-<div class="section-title">Результат расшифровки</div>
-<div class="result">
-<div class="result-head"><strong>Текст видео</strong><span class="status">Ожидание</span></div>
-<div class="empty"><div class="symbol">▤</div><div>Здесь появится распознанная речь</div><div class="muted">Вместе с временными отметками и разделением на фрагменты</div></div>
-</div>
-<div class="actions" style="margin-top:12px"><button class="secondary" disabled>Копировать текст</button><button class="secondary" disabled>Скачать .txt</button></div>
-</section>
+<div class="app">
+<header class="top"><div class="brand"><div class="logo">N</div><span>NEXUS AI</span></div><span class="state" id="serverState">Проверка сервера…</span></header>
+<nav class="tabs"><button class="tab active" data-view="chatView">AI-чат</button><button class="tab" data-view="videoView">Видео → текст</button></nav>
+<main id="chatView" class="view active">
+<section class="intro"><h1>Все нейросети.<br>Одно пространство.</h1><p>Выбирай модель и общайся в едином интерфейсе NEXUS.</p></section>
+<div class="toolbar"><div><label for="model">Модель</label><br><select id="model" class="model-select"><option value="openai">ChatGPT · OpenAI</option><option value="gemini">Gemini · Google</option><option value="claude">Claude · Anthropic</option><option value="grok">Grok · xAI</option><option value="deepseek">DeepSeek</option><option value="yandex">Yandex AI</option></select></div><div><label for="accessPassword">Пароль NEXUS</label><br><input id="accessPassword" class="password" type="password" placeholder="Пароль доступа" autocomplete="current-password"></div></div>
+<section class="chat" id="chat"><div class="welcome" id="welcome"><div class="orb">✳</div><h2>С чего начнём?</h2><div>Напиши сообщение — здесь будет твой единый AI-чат.</div></div></section>
+<form class="compose" id="chatForm"><textarea id="prompt" placeholder="Напиши сообщение…" rows="1"></textarea><button class="send" id="send" type="submit" disabled>Отправить</button></form>
+<p class="hint" id="chatHint">Сейчас интерфейс готов, но AI-провайдер ещё не подключён.</p>
+<div class="notice" id="providerNotice">Переключатель моделей уже есть. Подключение каждой нейросети настроим отдельно через сервер — API-ключи не будут храниться в браузере.</div>
 </main>
-<footer>NEXUS AI · Твой единый AI-пространство</footer>
+<main id="videoView" class="view">
+<section class="intro"><h1>Преврати видео<br>в текст.</h1><p>Загрузи видео для будущей расшифровки речи с временными отметками.</p></section>
+<section class="panel"><div class="drop"><strong>Выбери видео на устройстве</strong><div class="muted">Поддерживаются видеофайлы</div><input id="videoFile" type="file" accept="video/*" style="margin-top:15px;max-width:100%"><div class="fileline" id="videoInfo"></div></div><div class="result" id="videoResult">Здесь появится расшифровка. Распознавание пока не подключено.</div><p class="hint">Пока файл никуда не отправляется.</p></section>
+</main>
+<footer class="footer">NEXUS AI · Твой единый AI-пространство</footer>
 </div>
 <script>
-const input=document.getElementById('file'),choose=document.getElementById('choose'),drop=document.getElementById('drop'),line=document.getElementById('fileline'),nameEl=document.getElementById('filename'),sizeEl=document.getElementById('filesize'),remove=document.getElementById('remove'),transcribe=document.getElementById('transcribe');
-function formatSize(bytes){if(bytes<1024*1024)return (bytes/1024).toFixed(0)+' КБ';return (bytes/1024/1024).toFixed(1)+' МБ'}
-function setFile(file){if(!file)return;if(!file.type.startsWith('video/')){alert('Пожалуйста, выбери видеофайл.');return}nameEl.textContent=file.name;sizeEl.textContent=formatSize(file.size);line.classList.add('show');transcribe.disabled=false}
-choose.addEventListener('click',()=>input.click());
-input.addEventListener('change',()=>setFile(input.files[0]));
-remove.addEventListener('click',()=>{input.value='';line.classList.remove('show');transcribe.disabled=true});
-['dragenter','dragover'].forEach(evt=>drop.addEventListener(evt,e=>{e.preventDefault();drop.classList.add('active')}));
-['dragleave','drop'].forEach(evt=>drop.addEventListener(evt,e=>{e.preventDefault();drop.classList.remove('active')}));
-drop.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
-transcribe.addEventListener('click',()=>alert('Интерфейс готов. Для распознавания речи нужно подключить сервис транскрибации.'));
+const state=document.getElementById('serverState'),send=document.getElementById('send'),hint=document.getElementById('chatHint'),form=document.getElementById('chatForm'),promptBox=document.getElementById('prompt'),chat=document.getElementById('chat'),password=document.getElementById('accessPassword');
+let configured=false;const messages=[];
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===btn.dataset.view))}));
+fetch('/api/health').then(r=>r.json()).then(data=>{state.textContent=data.status==='online'?'Сервер онлайн':'Сервер недоступен';state.classList.toggle('online',data.status==='online');configured=!!data.configured;send.disabled=!configured;if(configured)hint.textContent='Сервер настроен. Можно отправлять сообщения.';else hint.textContent='Сервер работает, но AI-провайдер пока не настроен.'}).catch(()=>{state.textContent='Нет связи с сервером';hint.textContent='Не удалось проверить сервер.'});
+function addMessage(role,text){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight}
+form.addEventListener('submit',async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||!configured)return;if(!password.value){hint.textContent='Введи пароль доступа к NEXUS.';return}document.getElementById('welcome')?.remove();addMessage('user',text);messages.push({role:'user',content:text});promptBox.value='';send.disabled=true;hint.textContent='Ожидаем ответ…';try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-nexus-password':password.value},body:JSON.stringify({messages})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Ошибка запроса');addMessage('assistant',data.reply);messages.push({role:'assistant',content:data.reply});hint.textContent='Ответ получен.'}catch(err){addMessage('assistant','Ошибка: '+err.message);hint.textContent='Проверь настройки подключения.'}finally{send.disabled=false}});
+document.getElementById('videoFile').addEventListener('change',e=>{const f=e.target.files[0],box=document.getElementById('videoInfo');if(!f){box.classList.remove('show');return}box.textContent=f.name+' · '+(f.size/1024/1024).toFixed(1)+' МБ';box.classList.add('show')});
 </script>
 </body>
 </html>
