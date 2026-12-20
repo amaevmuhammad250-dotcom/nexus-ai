@@ -230,6 +230,12 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 400, { error: "Некорректный список сообщений." });
   }
 
+  const temperature = body.temperature === undefined ? 0.7 : body.temperature;
+  if (typeof temperature !== "number" || !Number.isFinite(temperature) ||
+      temperature < 0 || temperature > 2) {
+    return sendJson(res, 400, { error: "Температура должна быть числом от 0 до 2." });
+  }
+
   const provider = PROVIDERS[body.provider];
   if (!provider) {
     return sendJson(res, 400, { error: "Этот AI-провайдер пока не подключён." });
@@ -251,6 +257,7 @@ const server = http.createServer(async (req, res) => {
       body: JSON.stringify({
         model: provider.model,
         messages: body.messages,
+        temperature,
         stream: false
       }),
       signal: controller.signal
