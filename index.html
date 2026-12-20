@@ -18,6 +18,7 @@
 <section class="intro"><h1>Все нейросети.<br>Одно пространство.</h1><p>Выбирай модель и общайся в едином интерфейсе NEXUS.</p></section>
 <div class="toolbar"><div><label for="model">Модель</label><br><select id="model" class="model-select"><option value="deepseek" disabled>DeepSeek · Flash</option><option value="cloudflare" disabled>Cloudflare · Llama 3.1 8B</option><option value="openai" disabled>ChatGPT · позже</option><option value="gemini" disabled>Gemini · позже</option><option value="claude" disabled>Claude · позже</option><option value="grok" disabled>Grok · позже</option><option value="yandex" disabled>Yandex AI · позже</option></select></div><div><label for="accessPassword">Пароль NEXUS</label><br><input id="accessPassword" class="password" type="password" placeholder="Пароль доступа" autocomplete="current-password"></div></div>
 <section class="chat" id="chat"><div class="welcome" id="welcome"><div class="orb">✳</div><h2>С чего начнём?</h2><div>Напиши сообщение — здесь будет твой единый AI-чат.</div></div></section>
+<div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" id="clearChat" style="border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:9px;padding:7px 11px;cursor:pointer">Очистить чат</button></div>
 <form class="compose" id="chatForm"><textarea id="prompt" placeholder="Напиши сообщение…" rows="1"></textarea><button class="send" id="send" type="submit" disabled>Отправить</button></form>
 <p class="hint" id="chatHint">Проверяем подключение провайдеров…</p>
 <div class="notice" id="providerNotice">Следующий кандидат — Cloudflare Workers AI. Подключение будет доступно после вступления новых возрастных условий в силу и настройки сервера. API-ключи хранятся только на сервере.</div>
@@ -59,10 +60,35 @@
 <script>
 const state=document.getElementById('serverState'),send=document.getElementById('send'),hint=document.getElementById('chatHint'),form=document.getElementById('chatForm'),promptBox=document.getElementById('prompt'),chat=document.getElementById('chat'),password=document.getElementById('accessPassword'),modelSelect=document.getElementById('model');
 let configured=false;let transcriptionConfigured=false;const messages=[];
+const CHAT_STORAGE_KEY='nexus_ai_chat_v1';
+function saveChat(){try{localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(messages))}catch{}}
+function restoreChat(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||'[]');
+  if(!Array.isArray(saved))return;
+  saved.slice(-60).forEach(item=>{
+   if(item&&['user','assistant'].includes(item.role)&&typeof item.content==='string'){
+    messages.push({role:item.role,content:item.content});
+    addMessage(item.role,item.content);
+   }
+  });
+  if(messages.length)document.getElementById('welcome')?.remove();
+ }catch{}
+}
 document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===btn.dataset.view))}));
 fetch('/api/health').then(r=>r.json()).then(data=>{state.textContent=data.status==='online'?'Сервер онлайн':'Сервер недоступен';state.classList.toggle('online',data.status==='online');const deepseekReady=!!data.providers?.deepseek;const cloudflareReady=!!data.providers?.cloudflare;modelSelect.querySelector('option[value="deepseek"]').disabled=!deepseekReady;modelSelect.querySelector('option[value="cloudflare"]').disabled=!cloudflareReady;configured=!!data.configured&&(deepseekReady||cloudflareReady);transcriptionConfigured=!!data.transcriptionConfigured;transcribeBtn.disabled=!transcriptionConfigured||!videoFile.files[0];send.disabled=!configured;if(configured)hint.textContent='AI-провайдер подключён. Введи пароль NEXUS и отправь сообщение.';else hint.textContent='Сервер работает. AI-провайдеры пока не настроены.'}).catch(()=>{state.textContent='Нет связи с сервером';hint.textContent='Не удалось проверить сервер.'});
 function addMessage(role,text){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight}
-form.addEventListener('submit',async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||!configured)return;if(!password.value){hint.textContent='Введи пароль доступа к NEXUS.';return}document.getElementById('welcome')?.remove();addMessage('user',text);messages.push({role:'user',content:text});promptBox.value='';send.disabled=true;hint.textContent='Ожидаем ответ…';try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-nexus-password':password.value},body:JSON.stringify({provider:modelSelect.value,messages})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Ошибка запроса');addMessage('assistant',data.reply);messages.push({role:'assistant',content:data.reply});hint.textContent='Ответ получен · '+data.model}catch(err){addMessage('assistant','Ошибка: '+err.message);hint.textContent='Проверь настройки подключения.'}finally{send.disabled=!configured}});
+restoreChat();
+document.getElementById('clearChat').addEventListener('click',()=>{
+ messages.length=0;
+ try{localStorage.removeItem(CHAT_STORAGE_KEY)}catch{}
+ chat.replaceChildren();
+ const welcome=document.createElement('div');welcome.className='welcome';welcome.id='welcome';
+ welcome.innerHTML='<div class="orb">✳</div><h2>С чего начнём?</h2><div>Напиши сообщение — здесь будет твой единый AI-чат.</div>';
+ chat.appendChild(welcome);
+ hint.textContent='История чата очищена.';
+});
+form.addEventListener('submit',async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||!configured)return;if(!password.value){hint.textContent='Введи пароль доступа к NEXUS.';return}document.getElementById('welcome')?.remove();addMessage('user',text);messages.push({role:'user',content:text});saveChat();promptBox.value='';send.disabled=true;hint.textContent='Ожидаем ответ…';try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-nexus-password':password.value},body:JSON.stringify({provider:modelSelect.value,messages})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Ошибка запроса');addMessage('assistant',data.reply);messages.push({role:'assistant',content:data.reply});saveChat();hint.textContent='Ответ получен · '+data.model}catch(err){addMessage('assistant','Ошибка: '+err.message);messages.push({role:'assistant',content:'Ошибка: '+err.message});saveChat();hint.textContent='Проверь настройки подключения.'}finally{send.disabled=!configured}});
 const videoFile=document.getElementById('videoFile'),videoUrl=document.getElementById('videoUrl'),transcribeBtn=document.getElementById('transcribeBtn'),transcribeStatus=document.getElementById('transcribeStatus'),transcriptText=document.getElementById('transcriptText'),searchInput=document.getElementById('transcriptSearch'),searchResults=document.getElementById('searchResults');
 videoFile.addEventListener('change',e=>{const f=e.target.files[0],box=document.getElementById('videoInfo');if(!f){box.classList.remove('show');transcribeBtn.disabled=true;return}box.textContent=f.name+' · '+(f.size/1024/1024).toFixed(1)+' МБ';box.classList.add('show');videoUrl.value='';if(!f.type.startsWith('audio/')){transcribeBtn.disabled=true;transcribeStatus.textContent='Нужен аудиофайл, а не видео. Извлечение аудиодорожки добавим отдельно.';return}transcribeBtn.disabled=!transcriptionConfigured;transcribeStatus.textContent=transcriptionConfigured?'Аудиофайл выбран. Можно запускать распознавание.':'Файл выбран, но серверный доступ к Whisper пока не настроен.'});
 videoUrl.addEventListener('input',()=>{if(videoUrl.value.trim()){videoFile.value='';transcribeBtn.disabled=true;transcribeStatus.textContent='Обработка ссылок пока не подключена. Выбери аудиофайл с устройства.'}});
