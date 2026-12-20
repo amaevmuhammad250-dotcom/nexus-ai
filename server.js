@@ -17,6 +17,17 @@ const PROVIDERS = {
     url: "https://api.deepseek.com/chat/completions",
     key: process.env.NEXUS_DEEPSEEK_API_KEY,
     model: process.env.NEXUS_DEEPSEEK_MODEL || "deepseek-flash"
+  },
+  cloudflare: {
+    name: "Cloudflare Workers AI",
+    accountId: process.env.NEXUS_CLOUDFLARE_ACCOUNT_ID,
+    key: process.env.NEXUS_CLOUDFLARE_API_TOKEN,
+    url: process.env.NEXUS_CLOUDFLARE_ACCOUNT_ID
+      ? "https://api.cloudflare.com/client/v4/accounts/" +
+        process.env.NEXUS_CLOUDFLARE_ACCOUNT_ID + "/ai/v1/chat/completions"
+      : "",
+    model: process.env.NEXUS_CLOUDFLARE_MODEL ||
+      "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
   }
 };
 
@@ -84,7 +95,10 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && pathname === "/api/health") {
     const providers = Object.fromEntries(
-      Object.entries(PROVIDERS).map(([id, p]) => [id, Boolean(p.key)])
+      Object.entries(PROVIDERS).map(([id, p]) => [
+        id,
+        Boolean(p.key && (!("accountId" in p) || p.accountId))
+      ])
     );
     return sendJson(res, 200, {
       status: "online",
@@ -123,7 +137,7 @@ const server = http.createServer(async (req, res) => {
   if (!provider) {
     return sendJson(res, 400, { error: "Этот AI-провайдер пока не подключён." });
   }
-  if (!provider.key) {
+  if (!provider.key || ("accountId" in provider && !provider.accountId)) {
     return sendJson(res, 503, { error: provider.name + " пока не настроен на сервере." });
   }
 
