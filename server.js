@@ -49,22 +49,37 @@ function sendJson(res, status, data) {
 
 function readJson(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
-    let raw = "";
+    const chunks = [];
     let size = 0;
+    let settled = false;
+
     req.on("data", chunk => {
+      if (settled) return;
       size += chunk.length;
       if (size > maxBytes) {
+        settled = true;
         reject(new Error("REQUEST_TOO_LARGE"));
-        req.destroy();
+        // Stop accepting more data without destroying the socket before
+        // the server can send the 413 response.
+        req.pause();
         return;
       }
-      raw += chunk.toString("utf8");
+      chunks.push(chunk);
     });
+
     req.on("end", () => {
-      try { resolve(JSON.parse(raw || "{}")); }
-      catch { reject(new Error("INVALID_JSON")); }
+      if (settled) return;
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8");
+        resolve(JSON.parse(raw || "{}"));
+      } catch {
+        reject(new Error("INVALID_JSON"));
+      }
     });
-    req.on("error", reject);
+
+    req.on("error", error => {
+      if (!settled) reject(error);
+    });
   });
 }
 
