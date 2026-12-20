@@ -23,8 +23,36 @@
 <div class="notice" id="providerNotice">Следующий кандидат — Cloudflare Workers AI. Подключение будет доступно после вступления новых возрастных условий в силу и настройки сервера. API-ключи хранятся только на сервере.</div>
 </main>
 <main id="videoView" class="view">
-<section class="intro"><h1>Преврати видео<br>в текст.</h1><p>Загрузи видео для будущей расшифровки речи с временными отметками.</p></section>
-<section class="panel"><div class="drop"><strong>Выбери видео на устройстве</strong><div class="muted">Поддерживаются видеофайлы</div><input id="videoFile" type="file" accept="video/*" style="margin-top:15px;max-width:100%"><div class="fileline" id="videoInfo"></div></div><div class="result" id="videoResult">Здесь появится расшифровка. Распознавание пока не подключено.</div><p class="hint">Пока файл никуда не отправляется.</p></section>
+<section class="intro"><h1>Преврати видео<br>в текст.</h1><p>Видео из файла или по публичной ссылке — затем поиск слов по расшифровке.</p></section>
+<section class="panel">
+  <div class="drop">
+    <strong>1. Выбери видеофайл</strong><div class="muted">Можно загрузить видео с устройства</div>
+    <input id="videoFile" type="file" accept="video/*" style="margin-top:15px;max-width:100%">
+    <div class="fileline" id="videoInfo"></div>
+  </div>
+  <div style="text-align:center;padding:12px;color:var(--muted)">или</div>
+  <label for="videoUrl" class="muted">Вставь публичную ссылку на видео</label>
+  <input id="videoUrl" type="url" placeholder="https://…" style="display:block;width:100%;margin-top:6px;background:#101520;color:var(--text);border:1px solid #35405a;border-radius:10px;padding:12px">
+  <button class="primary" id="transcribeBtn" type="button" style="width:100%;margin-top:12px" disabled>Расшифровать видео</button>
+  <p class="hint" id="transcribeStatus">Загрузка и распознавание пока не подключены. Интерфейс уже подготовлен.</p>
+  <div style="margin-top:22px">
+    <strong>2. Текст расшифровки</strong>
+    <p class="muted">Пока можно вставить готовый текст вручную. Позже сюда будет поступать результат распознавания с таймкодами.</p>
+    <textarea id="transcriptText" rows="8" placeholder="[00:00:12] Пример текста речи…" style="width:100%;resize:vertical;background:#101520;color:var(--text);border:1px solid #35405a;border-radius:10px;padding:12px;margin-top:6px"></textarea>
+  </div>
+  <div style="margin-top:16px">
+    <strong>3. Найти слово или фразу</strong>
+    <div style="display:flex;gap:8px;margin-top:7px">
+      <input id="transcriptSearch" type="search" placeholder="Например, Minecraft" style="flex:1;min-width:0;background:#101520;color:var(--text);border:1px solid #35405a;border-radius:10px;padding:11px">
+      <button class="primary" id="searchTranscript" type="button">Найти</button>
+    </div>
+    <div class="result" id="searchResults">Результаты поиска появятся здесь вместе с таймкодами.</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <button class="primary" id="copyTranscript" type="button" style="flex:1">Копировать текст</button>
+    <button class="primary" id="downloadTranscript" type="button" style="flex:1">Скачать TXT</button>
+  </div>
+</section>
 </main>
 <footer class="footer">NEXUS AI · Твой единый AI-пространство</footer>
 </div>
@@ -35,7 +63,24 @@ document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>
 fetch('/api/health').then(r=>r.json()).then(data=>{state.textContent=data.status==='online'?'Сервер онлайн':'Сервер недоступен';state.classList.toggle('online',data.status==='online');const deepseekReady=!!data.providers?.deepseek;const cloudflareReady=!!data.providers?.cloudflare;modelSelect.querySelector('option[value="deepseek"]').disabled=!deepseekReady;modelSelect.querySelector('option[value="cloudflare"]').disabled=!cloudflareReady;configured=!!data.configured&&(deepseekReady||cloudflareReady);send.disabled=!configured;if(configured)hint.textContent='AI-провайдер подключён. Введи пароль NEXUS и отправь сообщение.';else hint.textContent='Сервер работает. AI-провайдеры пока не настроены.'}).catch(()=>{state.textContent='Нет связи с сервером';hint.textContent='Не удалось проверить сервер.'});
 function addMessage(role,text){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight}
 form.addEventListener('submit',async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||!configured)return;if(!password.value){hint.textContent='Введи пароль доступа к NEXUS.';return}document.getElementById('welcome')?.remove();addMessage('user',text);messages.push({role:'user',content:text});promptBox.value='';send.disabled=true;hint.textContent='Ожидаем ответ…';try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-nexus-password':password.value},body:JSON.stringify({provider:modelSelect.value,messages})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Ошибка запроса');addMessage('assistant',data.reply);messages.push({role:'assistant',content:data.reply});hint.textContent='Ответ получен · '+data.model}catch(err){addMessage('assistant','Ошибка: '+err.message);hint.textContent='Проверь настройки подключения.'}finally{send.disabled=!configured}});
-document.getElementById('videoFile').addEventListener('change',e=>{const f=e.target.files[0],box=document.getElementById('videoInfo');if(!f){box.classList.remove('show');return}box.textContent=f.name+' · '+(f.size/1024/1024).toFixed(1)+' МБ';box.classList.add('show')});
+const videoFile=document.getElementById('videoFile'),videoUrl=document.getElementById('videoUrl'),transcribeBtn=document.getElementById('transcribeBtn'),transcribeStatus=document.getElementById('transcribeStatus'),transcriptText=document.getElementById('transcriptText'),searchInput=document.getElementById('transcriptSearch'),searchResults=document.getElementById('searchResults');
+videoFile.addEventListener('change',e=>{const f=e.target.files[0],box=document.getElementById('videoInfo');if(!f){box.classList.remove('show');return}box.textContent=f.name+' · '+(f.size/1024/1024).toFixed(1)+' МБ';box.classList.add('show');videoUrl.value='';transcribeStatus.textContent='Файл выбран. Само распознавание ещё не подключено.'});
+videoUrl.addEventListener('input',()=>{if(videoUrl.value.trim())videoFile.value=''});
+transcribeBtn.addEventListener('click',()=>{transcribeStatus.textContent='Источник указан, но сервис транскрибации ещё не подключён. Файл или ссылка пока не отправляются.'});
+function findTranscriptMatches(){
+ const term=searchInput.value.trim().toLocaleLowerCase();
+ if(!term){searchResults.textContent='Введи слово или фразу для поиска.';return}
+ const lines=transcriptText.value.split(/\\r?\\n/);const found=[];
+ lines.forEach((line,index)=>{if(line.toLocaleLowerCase().includes(term)){const time=line.match(/\\[?(\\d{1,2}:\\d{2}(?::\\d{2})?)\\]?/);found.push({time:time?time[1]:'Строка '+(index+1),text:line.replace(/^\\s*\\[?\\d{1,2}:\\d{2}(?::\\d{2})?\\]?\\s*/, '')})}});
+ if(!found.length){searchResults.textContent='Совпадений не найдено.';return}
+ searchResults.replaceChildren();const heading=document.createElement('div');heading.textContent='Найдено: '+found.length;heading.style.marginBottom='10px';heading.style.color='var(--text)';searchResults.appendChild(heading);
+ found.forEach(item=>{const row=document.createElement('div');row.style.padding='8px 0';row.style.borderTop='1px solid var(--line)';const time=document.createElement('strong');time.textContent=item.time+' · ';time.style.color='var(--teal)';row.appendChild(time);row.appendChild(document.createTextNode(item.text));searchResults.appendChild(row)});
+}
+document.getElementById('searchTranscript').addEventListener('click',findTranscriptMatches);
+searchInput.addEventListener('keydown',e=>{if(e.key==='Enter')findTranscriptMatches()});
+document.getElementById('copyTranscript').addEventListener('click',async()=>{if(!transcriptText.value.trim()){transcribeStatus.textContent='Сначала добавь текст расшифровки.';return}try{await navigator.clipboard.writeText(transcriptText.value);transcribeStatus.textContent='Текст скопирован.'}catch{transcribeStatus.textContent='Не удалось скопировать автоматически. Выдели текст вручную.'}});
+document.getElementById('downloadTranscript').addEventListener('click',()=>{if(!transcriptText.value.trim()){transcribeStatus.textContent='Сначала добавь текст расшифровки.';return}const blob=new Blob([transcriptText.value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='nexus-transcript.txt';a.click();URL.revokeObjectURL(url)});
+
 </script>
 </body>
 </html>
