@@ -8,6 +8,7 @@ const path = require("node:path");
 const PORT = Number(process.env.PORT || 3000);
 const ACCESS_PASSWORD = process.env.NEXUS_ACCESS_PASSWORD;
 const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 90000;
 
 // Provider secrets stay on the server, never in index.html.
@@ -31,6 +32,12 @@ const PROVIDERS = {
   }
 };
 
+const TRANSCRIPTION = {
+  accountId: process.env.NEXUS_CLOUDFLARE_ACCOUNT_ID,
+  key: process.env.NEXUS_CLOUDFLARE_API_TOKEN,
+  model: process.env.NEXUS_CLOUDFLARE_ASR_MODEL || "@cf/openai/whisper"
+};
+
 function sendJson(res, status, data) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -40,13 +47,13 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function readJson(req) {
+function readJson(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     let raw = "";
     let size = 0;
     req.on("data", chunk => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         reject(new Error("REQUEST_TOO_LARGE"));
         req.destroy();
         return;
@@ -106,6 +113,80 @@ const server = http.createServer(async (req, res) => {
       configured: Boolean(ACCESS_PASSWORD && Object.values(providers).some(Boolean)),
       providers
     });
+  }
+
+  if (req.method === "POST" && pathname === "/api/transcribe") {
+    if (!ACCESS_PASSWORD) {
+      return sendJson(res, 503, { error: "Сервер доступа ещё не настроен." });
+    }
+    if (req.headers["x-nexus-password"] !== ACCESS_PASSWORD) {
+      return sendJson(res, 401, { error: "Неверный пароль доступа к NEXUS AI." });
+    }
+    if (!TRANSCRIPTION.key || !TRANSCRIPTION.accountId) {
+      return sendJson(res, 503, { error: "Распознавание пока не настроено на сервере." });
+    }
+
+    let body;
+    try {
+      body = await readJson(req, Math.ceil(MAX_AUDIO_BYTES * 1.4) + 4096);
+    } catch (error) {
+      const tooLarge = error.message === "REQUEST_TOO_LARGE";
+      return sendJson(res, tooLarge ? 413 : 400, {
+        error: tooLarge ? "Аудиофайл слишком большой (максимум 15 МБ)." : "Некорректный JSON."
+      });
+    }
+
+    if (typeof body.audioBase64 !== "string" ||
+        !/^[A-Za-z0-9+/]*={0,2}$/.test(body.audioBase64) ||
+        body.audioBase64.length === 0) {
+      return sendJson(res, 400, { error: "Не передан корректный аудиофайл." });
+    }
+
+    const audio = Buffer.from(body.audioBase64, "base64");
+    if (!audio.length || audio.length > MAX_AUDIO_BYTES) {
+      return sendJson(res, 413, { error: "Аудиофайл слишком большой или пустой (максимум 15 МБ)." });
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const endpoint = "https://api.cloudflare.com/client/v4/accounts/" +
+        encodeURIComponent(TRANSCRIPTION.accountId) + "/ai/run/" +
+        encodeURIComponent(TRANSCRIPTION.model);
+      const upstream = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + TRANSCRIPTION.key,
+          "Content-Type": "application/octet-stream"
+        },
+        body: audio,
+        signal: controller.signal
+      });
+      const raw = await upstream.text();
+      let payload;
+      try { payload = JSON.parse(raw); } catch { payload = null; }
+      if (!upstream.ok || payload?.success === false) {
+        const message = payload?.errors?.[0]?.message ||
+          payload?.error?.message || "Сервис распознавания вернул ошибку.";
+        return sendJson(res, 502, { error: message });
+      }
+      const result = payload?.result || payload;
+      if (typeof result?.text !== "string") {
+        return sendJson(res, 502, { error: "Сервис распознавания вернул неожиданный ответ." });
+      }
+      return sendJson(res, 200, {
+        text: result.text,
+        vtt: typeof result.vtt === "string" ? result.vtt : "",
+        words: Array.isArray(result.words) ? result.words : []
+      });
+    } catch (error) {
+      const message = error.name === "AbortError"
+        ? "Распознавание превысило лимит ожидания."
+        : "Не удалось связаться с сервисом распознавания.";
+      return sendJson(res, 502, { error: message });
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   if (req.method !== "POST" || pathname !== "/api/chat") {
