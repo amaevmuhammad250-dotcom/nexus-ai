@@ -64,7 +64,10 @@ function isValidMessages(messages) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const pathname = new URL(req.url, "http://localhost").pathname.replace(/\\/+$/, "") || "/";
+  let pathname = new URL(req.url, "http://localhost").pathname;
+  while (pathname.length > 1 && pathname.endsWith("/")) {
+    pathname = pathname.slice(0, -1);
+  }
 
   // Serve the web interface at the site root.
   if (req.method === "GET" && pathname === "/") {
