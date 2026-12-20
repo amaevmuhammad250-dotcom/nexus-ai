@@ -2,6 +2,8 @@
 "use strict";
 
 const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const PORT = Number(process.env.PORT || 3000);
 const API_URL = process.env.NEXUS_API_URL;
@@ -62,7 +64,23 @@ function isValidMessages(messages) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const pathname = new URL(req.url, "http://localhost").pathname.replace(/\/+$/, "") || "/";
+  const pathname = new URL(req.url, "http://localhost").pathname.replace(/\\/+$/, "") || "/";
+
+  // Serve the web interface at the site root.
+  if (req.method === "GET" && pathname === "/") {
+    return fs.readFile(path.join(__dirname, "index.html"), (error, html) => {
+      if (error) {
+        console.error("Could not read index.html:", error.message);
+        return sendJson(res, 500, { error: "Не удалось загрузить интерфейс NEXUS AI." });
+      }
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-cache",
+        "X-Content-Type-Options": "nosniff"
+      });
+      res.end(html);
+    });
+  }
 
   if (req.method === "GET" && pathname === "/api/health") {
     return sendJson(res, 200, {
