@@ -129,7 +129,7 @@ transcribeBtn.addEventListener('click',async()=>{const file=videoFile.files[0];i
 function findTranscriptMatches(){
  const term=searchInput.value.trim().toLocaleLowerCase();
  if(!term){searchResults.textContent='Введи слово или фразу для поиска.';return}
- const lines=transcriptText.value.split(/\\r?\\n/);const found=[];
+ const lines=transcriptText.value.split(/\r?\n/);const found=[];
  lines.forEach((line,index)=>{if(line.toLocaleLowerCase().includes(term)){const time=line.match(/\\[?(\\d{1,2}:\\d{2}(?::\\d{2})?)\\]?/);found.push({time:time?time[1]:'Строка '+(index+1),text:line.replace(/^\\s*\\[?\\d{1,2}:\\d{2}(?::\\d{2})?\\]?\\s*/, '')})}});
  if(!found.length){searchResults.textContent='Совпадений не найдено.';return}
  searchResults.replaceChildren();const heading=document.createElement('div');heading.textContent='Найдено: '+found.length;heading.style.marginBottom='10px';heading.style.color='var(--text)';searchResults.appendChild(heading);
