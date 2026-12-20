@@ -111,7 +111,8 @@ const server = http.createServer(async (req, res) => {
       status: "online",
       app: "NEXUS AI",
       configured: Boolean(ACCESS_PASSWORD && Object.values(providers).some(Boolean)),
-      providers
+      providers,
+      transcriptionConfigured: Boolean(ACCESS_PASSWORD && TRANSCRIPTION.key && TRANSCRIPTION.accountId)
     });
   }
 
