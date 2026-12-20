@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131d">
+<title>NEXUS AI — Video Transcript</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1018;--panel:#151a26;--panel2:#1b2231;--line:#293246;--text:#f2f5fc;--muted:#929db2;--accent:#8b7cff;--accent2:#55d6be}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% 0%,#242047 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial;min-height:100vh}
+button,input{font:inherit}
+.wrap{width:min(920px,100%);margin:auto;padding:22px 18px 48px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:38px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.11em}
+.logo{width:37px;height:37px;border-radius:12px;background:linear-gradient(135deg,#9b8cff,#55d6be);display:grid;place-items:center;color:#111522;font-weight:900;font-size:19px}
+.tag{color:#b8b0ff;border:1px solid #49416f;background:#292342;padding:5px 10px;border-radius:999px;font-size:12px}
+h1{font-size:clamp(29px,6vw,43px);line-height:1.12;letter-spacing:-.04em;margin:0 0 12px}
+.sub{color:var(--muted);max-width:620px;margin:0 0 27px}
+.panel{background:linear-gradient(180deg,#171d2a,#131824);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 18px 55px #0003}
+.drop{border:1.5px dashed #505a76;border-radius:16px;padding:28px 16px;text-align:center;background:#111622;transition:.2s}
+.drop.active{border-color:var(--accent2);background:#15232a}
+.upload-icon{width:54px;height:54px;border-radius:17px;background:#282343;color:#b8b0ff;display:grid;place-items:center;margin:0 auto 13px;font-size:25px}
+.drop strong{display:block;font-size:17px;margin-bottom:5px}
+.muted{color:var(--muted);font-size:13px}
+.primary{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(100deg,#8b7cff,#6b91ff);color:white;font-weight:700;cursor:pointer;margin-top:17px}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.fileline{display:none;margin-top:16px;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;align-items:center;gap:10px;text-align:left}
+.fileline.show{display:flex}
+.fileinfo{min-width:0;flex:1}
+.filename{overflow-wrap:anywhere;font-weight:650}
+.remove{border:0;background:transparent;color:#aab3c5;font-size:20px;cursor:pointer;padding:4px 8px}
+.notice{display:flex;gap:10px;align-items:flex-start;color:#c4cbe0;font-size:13px;margin-top:17px}
+.notice span:first-child{color:#a99cff}
+.section-title{font-size:16px;font-weight:750;margin:24px 0 10px}
+.result{min-height:155px;border:1px solid var(--line);background:#101520;border-radius:14px;padding:17px;color:var(--muted)}
+.result-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.status{font-size:12px;color:#c3baff;background:#292342;border-radius:999px;padding:5px 9px}
+.empty{text-align:center;padding:20px 8px}
+.empty .symbol{font-size:25px;margin-bottom:5px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.secondary{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 13px;cursor:pointer}
+.secondary:disabled{opacity:.4;cursor:not-allowed}
+footer{color:#68748b;font-size:12px;text-align:center;margin-top:27px}
+@media(min-width:650px){.panel{padding:25px}.drop{padding:38px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand"><div class="logo">N</div><span>NEXUS AI</span></div><span class="tag">VIDEO TRANSCRIPT</span></header>
+<main>
+<h1>Преврати видео<br>в текст.</h1>
+<p class="sub">Загрузи видео, чтобы получить расшифровку речи с временными отметками. Затем текст можно будет искать, копировать и анализировать с помощью AI.</p>
+<section class="panel" aria-label="Загрузка видео">
+<div class="drop" id="drop">
+<div class="upload-icon">↑</div>
+<strong>Перетащи видео сюда</strong>
+<div class="muted">или выбери файл на устройстве</div>
+<input id="file" type="file" accept="video/*" hidden>
+<button class="primary" id="choose" type="button">Выбрать видео</button>
+<div class="fileline" id="fileline"><div>🎬</div><div class="fileinfo"><div class="filename" id="filename"></div><div class="muted" id="filesize"></div></div><button class="remove" id="remove" type="button" aria-label="Убрать файл">×</button></div>
+</div>
+<div class="notice"><span>ⓘ</span><span>Сейчас готов интерфейс загрузки. Распознавание ещё не подключено — файл никуда не отправляется и остаётся на твоём устройстве.</span></div>
+<button class="primary" id="transcribe" type="button" disabled>Получить расшифровку</button>
+<div class="section-title">Результат расшифровки</div>
+<div class="result">
+<div class="result-head"><strong>Текст видео</strong><span class="status">Ожидание</span></div>
+<div class="empty"><div class="symbol">▤</div><div>Здесь появится распознанная речь</div><div class="muted">Вместе с временными отметками и разделением на фрагменты</div></div>
+</div>
+<div class="actions" style="margin-top:12px"><button class="secondary" disabled>Копировать текст</button><button class="secondary" disabled>Скачать .txt</button></div>
+</section>
+</main>
+<footer>NEXUS AI · Твой единый AI-пространство</footer>
+</div>
+<script>
+const input=document.getElementById('file'),choose=document.getElementById('choose'),drop=document.getElementById('drop'),line=document.getElementById('fileline'),nameEl=document.getElementById('filename'),sizeEl=document.getElementById('filesize'),remove=document.getElementById('remove'),transcribe=document.getElementById('transcribe');
+function formatSize(bytes){if(bytes<1024*1024)return (bytes/1024).toFixed(0)+' КБ';return (bytes/1024/1024).toFixed(1)+' МБ'}
+function setFile(file){if(!file)return;if(!file.type.startsWith('video/')){alert('Пожалуйста, выбери видеофайл.');return}nameEl.textContent=file.name;sizeEl.textContent=formatSize(file.size);line.classList.add('show');transcribe.disabled=false}
+choose.addEventListener('click',()=>input.click());
+input.addEventListener('change',()=>setFile(input.files[0]));
+remove.addEventListener('click',()=>{input.value='';line.classList.remove('show');transcribe.disabled=true});
+['dragenter','dragover'].forEach(evt=>drop.addEventListener(evt,e=>{e.preventDefault();drop.classList.add('active')}));
+['dragleave','drop'].forEach(evt=>drop.addEventListener(evt,e=>{e.preventDefault();drop.classList.remove('active')}));
+drop.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
+transcribe.addEventListener('click',()=>alert('Интерфейс готов. Для распознавания речи нужно подключить сервис транскрибации.'));
+</script>
+</body>
+</html>
