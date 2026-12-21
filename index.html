@@ -40,15 +40,15 @@
 <section class="intro"><h1>Преврати видео<br>в текст.</h1><p>Видео из файла или по публичной ссылке — затем поиск слов по расшифровке.</p></section>
 <section class="panel">
   <div class="drop">
-    <strong>1. Выбери аудиофайл</strong><div class="muted">Аудиодорожка, извлечённая из видео (MP3, WAV, M4A и другие форматы)</div>
-    <input id="videoFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm" style="margin-top:15px;max-width:100%">
+    <strong>1. Выбери видео или аудио</strong><div class="muted">MP4, MOV, MKV, WebM, MP3, WAV, M4A · видео до 100 МБ, аудио до 15 МБ</div>
+    <input id="videoFile" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.mp4,.mov,.mkv,.avi,.webm,.m4v" style="margin-top:15px;max-width:100%">
     <div class="fileline" id="videoInfo"></div>
   </div>
   <div style="text-align:center;padding:12px;color:var(--muted)">или</div>
   <label for="videoUrl" class="muted">Ссылка на видео или аудио (пока не поддерживается)</label>
   <input id="videoUrl" type="url" placeholder="https://…" style="display:block;width:100%;margin-top:6px;background:#101520;color:var(--text);border:1px solid #35405a;border-radius:10px;padding:12px">
   <button class="primary" id="transcribeBtn" type="button" style="width:100%;margin-top:12px" disabled>Расшифровать видео</button>
-  <p class="hint" id="transcribeStatus">Выбери аудиофайл. Для распознавания также нужен настроенный серверный доступ.</p>
+  <p class="hint" id="transcribeStatus">Выбери видео или аудио. Для распознавания также нужен настроенный серверный доступ.</p>
   <div style="margin-top:22px">
     <strong>2. Текст расшифровки</strong>
     <p class="muted">Сюда автоматически попадёт распознанная речь с таймкодами. Текст также можно вставить вручную.</p>
@@ -70,6 +70,28 @@
 </main>
 <footer class="footer">NEXUS AI · Твой единый AI-пространство</footer>
 </div>
+<script type="module">
+import { FFmpeg } from '/vendor/ffmpeg/index.js';
+let ffmpegInstance=null;
+window.nexusExtractVideoAudio=async(file,onStatus)=>{
+ if(!ffmpegInstance){
+  ffmpegInstance=new FFmpeg();
+  ffmpegInstance.on('progress',({progress})=>{if(onStatus)onStatus('Извлекаем аудио… '+Math.round(progress*100)+'%')});
+  if(onStatus)onStatus('Загружаем движок FFmpeg…');
+  await ffmpegInstance.load({coreURL:'/vendor/core/ffmpeg-core.js',wasmURL:'/vendor/core/ffmpeg-core.wasm'});
+ }
+ const ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
+ const inputName='nexus-input.'+ext;
+ await ffmpegInstance.writeFile(inputName,new Uint8Array(await file.arrayBuffer()));
+ if(onStatus)onStatus('Извлекаем аудиодорожку…');
+ const code=await ffmpegInstance.exec(['-i',inputName,'-vn','-ac','1','-ar','16000','-b:a','48k','nexus-audio.mp3']);
+ if(code!==0)throw new Error('Не удалось извлечь аудио. Возможно, формат видео не поддерживается.');
+ const data=await ffmpegInstance.readFile('nexus-audio.mp3');
+ await ffmpegInstance.deleteFile(inputName);
+ await ffmpegInstance.deleteFile('nexus-audio.mp3');
+ return new Blob([data],{type:'audio/mpeg'});
+};
+</script>
 <script>
 const state=document.getElementById('serverState'),send=document.getElementById('send'),hint=document.getElementById('chatHint'),form=document.getElementById('chatForm'),promptBox=document.getElementById('prompt'),chat=document.getElementById('chat'),password=document.getElementById('accessPassword'),modelSelect=document.getElementById('model');
 let configured=false;let transcriptionConfigured=false;const messages=[];
@@ -123,9 +145,55 @@ systemPrompt.addEventListener('input',saveSettings);
 contextLimit.addEventListener('change',saveSettings);
 form.addEventListener('submit',async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||!configured)return;if(!password.value){hint.textContent='Введи пароль доступа к NEXUS.';return}document.getElementById('welcome')?.remove();addMessage('user',text);messages.push({role:'user',content:text});saveChat();promptBox.value='';send.disabled=true;hint.textContent='Ожидаем ответ…';try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-nexus-password':password.value},body:JSON.stringify({provider:modelSelect.value,messages:[...(systemPrompt.value.trim()?[{role:'system',content:systemPrompt.value.trim()}]:[]),...messages.slice(-Number(contextLimit.value))],temperature:Number(temperature.value)})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Ошибка запроса');addMessage('assistant',data.reply);messages.push({role:'assistant',content:data.reply});saveChat();hint.textContent='Ответ получен · '+data.model}catch(err){addMessage('assistant','Ошибка: '+err.message);messages.push({role:'assistant',content:'Ошибка: '+err.message});saveChat();hint.textContent='Проверь настройки подключения.'}finally{send.disabled=!configured}});
 const videoFile=document.getElementById('videoFile'),videoUrl=document.getElementById('videoUrl'),transcribeBtn=document.getElementById('transcribeBtn'),transcribeStatus=document.getElementById('transcribeStatus'),transcriptText=document.getElementById('transcriptText'),searchInput=document.getElementById('transcriptSearch'),searchResults=document.getElementById('searchResults');
-videoFile.addEventListener('change',e=>{const f=e.target.files[0],box=document.getElementById('videoInfo');if(!f){box.classList.remove('show');transcribeBtn.disabled=true;return}box.textContent=f.name+' · '+(f.size/1024/1024).toFixed(1)+' МБ';box.classList.add('show');videoUrl.value='';if(!f.type.startsWith('audio/')){transcribeBtn.disabled=true;transcribeStatus.textContent='Нужен аудиофайл, а не видео. Извлечение аудиодорожки добавим отдельно.';return}transcribeBtn.disabled=!transcriptionConfigured;transcribeStatus.textContent=transcriptionConfigured?'Аудиофайл выбран. Можно запускать распознавание.':'Файл выбран, но серверный доступ к Whisper пока не настроен.'});
-videoUrl.addEventListener('input',()=>{if(videoUrl.value.trim()){videoFile.value='';transcribeBtn.disabled=true;transcribeStatus.textContent='Обработка ссылок пока не подключена. Выбери аудиофайл с устройства.'}});
-transcribeBtn.addEventListener('click',async()=>{const file=videoFile.files[0];if(!file||!file.type.startsWith('audio/')){transcribeStatus.textContent='Выбери аудиофайл.';return}if(!transcriptionConfigured){transcribeStatus.textContent='Whisper ещё не настроен на сервере.';return}if(!password.value){transcribeStatus.textContent='Введи пароль NEXUS в разделе AI-чата.';return}if(file.size>15*1024*1024){transcribeStatus.textContent='Файл больше 15 МБ. Выбери файл поменьше.';return}transcribeBtn.disabled=true;transcribeStatus.textContent='Читаем аудиофайл…';try{const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(new Error('Не удалось прочитать файл.'));reader.readAsDataURL(file)});transcribeStatus.textContent='Распознаём речь…';const response=await fetch('/api/transcribe',{method:'POST',headers:{'Content-Type':'application/json','x-nexus-password':password.value},body:JSON.stringify({audioBase64:base64})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка распознавания.');let transcript=data.text||'';if(Array.isArray(data.words)&&data.words.length){const lines=[];let group=[],last=0;const stamp=seconds=>{const n=Math.max(0,Math.floor(seconds||0)),hh=String(Math.floor(n/3600)).padStart(2,'0'),mm=String(Math.floor(n%3600/60)).padStart(2,'0'),ss=String(n%60).padStart(2,'0');return hh+':'+mm+':'+ss};for(const w of data.words){if(group.length&&((w.start-last)>1.4||/[.!?]$/.test(group[group.length-1].word))){lines.push('['+stamp(group[0].start)+'] '+group.map(z=>z.word).join(' '));group=[]}group.push(w);last=w.end||w.start}if(group.length)lines.push('['+stamp(group[0].start)+'] '+group.map(z=>z.word).join(' '));if(lines.length)transcript=lines.join('\n')}transcriptText.value=transcript;transcribeStatus.textContent='Готово! Расшифровка получена.';findTranscriptMatches()}catch(error){transcribeStatus.textContent='Ошибка: '+error.message}finally{transcribeBtn.disabled=!transcriptionConfigured||!videoFile.files[0]}});
+videoFile.addEventListener('change',e=>{
+ const file=e.target.files[0],box=document.getElementById('videoInfo');
+ if(!file){box.classList.remove('show');transcribeBtn.disabled=true;return}
+ box.textContent=file.name+' · '+(file.size/1024/1024).toFixed(1)+' МБ';
+ box.classList.add('show');videoUrl.value='';
+ const isAudio=file.type.startsWith('audio/');
+ const isVideo=file.type.startsWith('video/')||/\.(mp4|mov|mkv|avi|webm|m4v)$/i.test(file.name);
+ if(!isAudio&&!isVideo){transcribeBtn.disabled=true;transcribeStatus.textContent='Выбери аудио- или видеофайл.';return}
+ if(isVideo&&file.size>100*1024*1024){transcribeBtn.disabled=true;transcribeStatus.textContent='Видео больше 100 МБ. Выбери файл поменьше.';return}
+ transcribeBtn.disabled=!transcriptionConfigured;
+ transcribeStatus.textContent=!transcriptionConfigured?'Whisper ещё не настроен на сервере.':(isVideo?'Видео выбрано. При запуске извлечём аудио прямо в браузере.':'Аудиофайл выбран. Можно запускать распознавание.');
+});
+videoUrl.addEventListener('input',()=>{
+ if(videoUrl.value.trim()){videoFile.value='';transcribeBtn.disabled=true;transcribeStatus.textContent='Обработка ссылок пока не подключена. Загрузи файл с устройства.'}
+});
+transcribeBtn.addEventListener('click',async()=>{
+ const selected=videoFile.files[0];
+ if(!selected){transcribeStatus.textContent='Сначала выбери файл.';return}
+ if(!transcriptionConfigured){transcribeStatus.textContent='Whisper ещё не настроен на сервере.';return}
+ if(!password.value){transcribeStatus.textContent='Введи пароль NEXUS в разделе AI-чата.';return}
+ if(selected.size>(selected.type.startsWith('audio/')?15:100)*1024*1024){transcribeStatus.textContent='Файл превышает допустимый размер.';return}
+ transcribeBtn.disabled=true;
+ try{
+  let audioFile=selected;
+  if(!selected.type.startsWith('audio/')){
+   if(typeof window.nexusExtractVideoAudio!=='function')throw new Error('Модуль извлечения аудио не загрузился. Обнови страницу.');
+   transcribeStatus.textContent='Подготавливаем FFmpeg. При первом запуске загрузится модуль около 30 МБ…';
+   const audioBlob=await window.nexusExtractVideoAudio(selected,message=>{transcribeStatus.textContent=message});
+   if(audioBlob.size>15*1024*1024)throw new Error('Извлечённая аудиодорожка больше 15 МБ. Попробуй более короткое видео.');
+   audioFile=new File([audioBlob],selected.name.replace(/\.[^.]+$/,'')+'.mp3',{type:'audio/mpeg'});
+  }
+  if(audioFile.size>15*1024*1024)throw new Error('Аудиофайл больше 15 МБ.');
+  transcribeStatus.textContent='Читаем аудиофайл…';
+  const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(new Error('Не удалось прочитать файл.'));reader.readAsDataURL(audioFile)});
+  transcribeStatus.textContent='Отправляем аудио на распознавание…';
+  const response=await fetch('/api/transcribe',{method:'POST',headers:{'Content-Type':'application/json','x-nexus-password':password.value},body:JSON.stringify({audioBase64:base64})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка распознавания.');
+  let transcript=data.text||'';
+  if(Array.isArray(data.words)&&data.words.length){
+   const lines=[];let group=[],last=0;
+   const stamp=seconds=>{const n=Math.max(0,Math.floor(seconds||0)),hh=String(Math.floor(n/3600)).padStart(2,'0'),mm=String(Math.floor(n%3600/60)).padStart(2,'0'),ss=String(n%60).padStart(2,'0');return hh+':'+mm+':'+ss};
+   for(const w of data.words){if(group.length&&((w.start-last)>1.4||/[.!?]$/.test(group[group.length-1].word))){lines.push('['+stamp(group[0].start)+'] '+group.map(z=>z.word).join(' '));group=[]}group.push(w);last=w.end||w.start}
+   if(group.length)lines.push('['+stamp(group[0].start)+'] '+group.map(z=>z.word).join(' '));
+   if(lines.length)transcript=lines.join('\n');
+  }
+  transcriptText.value=transcript;transcribeStatus.textContent='Готово! Расшифровка получена.';findTranscriptMatches();
+ }catch(error){transcribeStatus.textContent='Ошибка: '+error.message}
+ finally{transcribeBtn.disabled=!transcriptionConfigured||!videoFile.files[0]}
+});
 function findTranscriptMatches(){
  const term=searchInput.value.trim().toLocaleLowerCase();
  if(!term){searchResults.textContent='Введи слово или фразу для поиска.';return}
