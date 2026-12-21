@@ -115,6 +115,30 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  if (req.method === "GET" && pathname.startsWith("/vendor/")) {
+    const asset = pathname.slice("/vendor/".length);
+    const allowed = /^(ffmpeg|core)\/[a-zA-Z0-9._-]+\.(js|wasm)$/.test(asset);
+    if (!allowed) return sendJson(res, 404, { error: "Файл не найден." });
+    const [group, filename] = asset.split("/");
+    const packagePath = group === "ffmpeg"
+      ? path.join(__dirname, "node_modules/@ffmpeg/ffmpeg/dist/esm", filename)
+      : path.join(__dirname, "node_modules/@ffmpeg/core/dist/esm", filename);
+    const contentType = filename.endsWith(".wasm")
+      ? "application/wasm"
+      : "text/javascript; charset=utf-8";
+    return fs.stat(packagePath, (statError) => {
+      if (statError || !fs.existsSync(packagePath)) {
+        return sendJson(res, 404, { error: "Модуль обработки видео ещё загружается." });
+      }
+      res.writeHead(200, {
+        "Content-Type": contentType,
+        "Cache-Control": "public, max-age=86400",
+        "X-Content-Type-Options": "nosniff"
+      });
+      fs.createReadStream(packagePath).pipe(res);
+    });
+  }
+
   if (req.method === "GET" && pathname === "/api/health") {
     const providers = Object.fromEntries(
       Object.entries(PROVIDERS).map(([id, p]) => [
