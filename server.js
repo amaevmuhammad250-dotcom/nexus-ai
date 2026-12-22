@@ -29,6 +29,12 @@ const PROVIDERS = {
       : "",
     model: process.env.NEXUS_CLOUDFLARE_MODEL ||
       "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+  },
+  tryflama: {
+    name: "AI By TryFlama",
+    url: "https://ai.tryflama.com/v1/chat/completions",
+    key: process.env.NEXUS_TRYFLAMA_API_KEY,
+    model: process.env.NEXUS_TRYFLAMA_MODEL || "deepseek-v4.1-flash-1017"
   }
 };
 
