@@ -112,7 +112,7 @@ function restoreChat(){
 }
 document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===btn.dataset.view))}));
 fetch('/api/health').then(r=>r.json()).then(data=>{state.textContent=data.status==='online'?'Сервер онлайн':'Сервер недоступен';state.classList.toggle('online',data.status==='online');const deepseekReady=!!data.providers?.deepseek;const cloudflareReady=!!data.providers?.cloudflare;const tryflamaReady=!!data.providers?.tryflama;modelSelect.querySelector('option[value="deepseek"]').disabled=!deepseekReady;modelSelect.querySelector('option[value="cloudflare"]').disabled=!cloudflareReady;modelSelect.querySelector('option[value="tryflama"]').disabled=!tryflamaReady;configured=!!data.configured&&(deepseekReady||cloudflareReady||tryflamaReady);transcriptionConfigured=!!data.transcriptionConfigured;transcribeBtn.disabled=!transcriptionConfigured||!videoFile.files[0];send.disabled=!configured;if(configured)hint.textContent='AI-провайдер подключён. Введи пароль NEXUS и отправь сообщение.';else hint.textContent='Сервер работает. AI-провайдеры пока не настроены.'}).catch(()=>{state.textContent='Нет связи с сервером';hint.textContent='Не удалось проверить сервер.'});
-function addMessage(role,text){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight}
+function addMessage(role,text){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight;return el}
 restoreChat();
 document.getElementById('clearChat').addEventListener('click',()=>{
  messages.length=0;
@@ -143,7 +143,75 @@ loadSettings();
 temperature.addEventListener('input',()=>{temperatureValue.textContent=Number(temperature.value).toFixed(1);saveSettings()});
 systemPrompt.addEventListener('input',saveSettings);
 contextLimit.addEventListener('change',saveSettings);
-form.addEventListener('submit',async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||!configured)return;if(!password.value){hint.textContent='Введи пароль доступа к NEXUS.';return}document.getElementById('welcome')?.remove();addMessage('user',text);messages.push({role:'user',content:text});saveChat();promptBox.value='';send.disabled=true;hint.textContent='Ожидаем ответ…';try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-nexus-password':password.value},body:JSON.stringify({provider:modelSelect.value,messages:[...(systemPrompt.value.trim()?[{role:'system',content:systemPrompt.value.trim()}]:[]),...messages.slice(-Number(contextLimit.value))],temperature:Number(temperature.value)})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Ошибка запроса');addMessage('assistant',data.reply);messages.push({role:'assistant',content:data.reply});saveChat();hint.textContent='Ответ получен · '+data.model}catch(err){addMessage('assistant','Ошибка: '+err.message);messages.push({role:'assistant',content:'Ошибка: '+err.message});saveChat();hint.textContent='Проверь настройки подключения.'}finally{send.disabled=!configured}});
+form.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const text=promptBox.value.trim();
+ if(!text||!configured)return;
+ if(!password.value){hint.textContent='Введи пароль доступа к NEXUS.';return}
+ document.getElementById('welcome')?.remove();
+ addMessage('user',text);
+ messages.push({role:'user',content:text});saveChat();
+ promptBox.value='';send.disabled=true;hint.textContent='Подключаемся к модели…';
+ const answerEl=addMessage('assistant','');
+ let reply='';
+ try{
+  const res=await fetch('/api/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','x-nexus-password':password.value},
+   body:JSON.stringify({
+    provider:modelSelect.value,
+    messages:[...(systemPrompt.value.trim()?[{role:'system',content:systemPrompt.value.trim()}]:[]),...messages.slice(-Number(contextLimit.value))],
+    temperature:Number(temperature.value),
+    stream:true
+   })
+  });
+  if(!res.ok){
+   const data=await res.json().catch(()=>({}));
+   throw new Error(data.error||'Ошибка запроса · HTTP '+res.status);
+  }
+  if(!res.body)throw new Error('Браузер не поддерживает потоковое чтение ответа.');
+  hint.textContent='Модель печатает…';
+  const reader=res.body.getReader();
+  const decoder=new TextDecoder();
+  let buffer='';
+  const processLine=line=>{
+   if(!line.startsWith('data:'))return;
+   const payload=line.slice(5).trim();
+   if(!payload||payload==='[DONE]')return;
+   let data;
+   try{data=JSON.parse(payload)}catch{return}
+   const piece=data?.choices?.[0]?.delta?.content;
+   if(typeof piece==='string'&&piece){
+    reply+=piece;
+    answerEl.textContent=reply;
+    chat.scrollTop=chat.scrollHeight;
+   }
+  };
+  while(true){
+   const {done,value}=await reader.read();
+   buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});
+   const lines=buffer.split(/\r?\n/);
+   buffer=lines.pop()||'';
+   lines.forEach(processLine);
+   if(done)break;
+  }
+  if(buffer)processLine(buffer);
+  if(!reply)throw new Error('Модель завершила запрос без текста. Возможно, провайдер не поддерживает Streaming.');
+  messages.push({role:'assistant',content:reply});saveChat();
+  hint.textContent='Ответ получен · '+modelSelect.options[modelSelect.selectedIndex].text;
+ }catch(err){
+  if(reply){
+   answerEl.textContent=reply+'\n\n[Поток прерван: '+err.message+']';
+   messages.push({role:'assistant',content:reply});saveChat();
+  }else{
+   answerEl.textContent='Ошибка: '+err.message;
+   messages.push({role:'assistant',content:'Ошибка: '+err.message});saveChat();
+  }
+  hint.textContent='Проверь подключение провайдера.';
+ }finally{
+  send.disabled=!configured;
+ }
+});
 const videoFile=document.getElementById('videoFile'),videoUrl=document.getElementById('videoUrl'),transcribeBtn=document.getElementById('transcribeBtn'),transcribeStatus=document.getElementById('transcribeStatus'),transcriptText=document.getElementById('transcriptText'),searchInput=document.getElementById('transcriptSearch'),searchResults=document.getElementById('searchResults');
 videoFile.addEventListener('change',e=>{
  const file=e.target.files[0],box=document.getElementById('videoInfo');
