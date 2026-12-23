@@ -288,26 +288,54 @@ const server = http.createServer(async (req, res) => {
         model: provider.model,
         messages: body.messages,
         temperature,
-        stream: false
+        stream: body.stream === true
       }),
       signal: controller.signal
     });
 
-    const raw = await upstream.text();
-    let result;
-    try { result = JSON.parse(raw); } catch { result = null; }
-
     if (!upstream.ok) {
+      const raw = await upstream.text();
+      let result;
+      try { result = JSON.parse(raw); } catch { result = null; }
       const message = result?.error?.message || result?.message ||
         "AI-сервис вернул HTTP " + upstream.status;
       return sendJson(res, 502, { error: message });
     }
 
+    if (body.stream === true) {
+      if (!upstream.body) {
+        return sendJson(res, 502, { error: "AI-сервис не поддерживает потоковый ответ." });
+      }
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+        "X-Content-Type-Options": "nosniff"
+      });
+      const reader = upstream.body.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done || res.destroyed) break;
+          if (!res.write(Buffer.from(value))) {
+            await new Promise(resolve => res.once("drain", resolve));
+          }
+        }
+        if (!res.destroyed) res.end();
+      } finally {
+        try { reader.releaseLock(); } catch {}
+      }
+      return;
+    }
+
+    const raw = await upstream.text();
+    let result;
+    try { result = JSON.parse(raw); } catch { result = null; }
     const reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string") {
       return sendJson(res, 502, { error: "AI-сервис ответил в неожиданном формате." });
     }
-
     return sendJson(res, 200, {
       reply,
       provider: body.provider,
